@@ -1,0 +1,594 @@
+{
+	"info": {
+		"_postman_id": "8b9e59d2-5a2a-4638-b715-e2315fa4d99c",
+		"name": "PayFlowX - Mock Payment Gateway",
+		"description": "API collection for PayFlowX payment simulation engine. Includes automated authorization and variable linking tests.",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+	},
+	"item": [
+		{
+			"name": "Auth",
+			"item": [
+				{
+					"name": "1. Signup Merchant",
+					"request": {
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"username\": \"juspay_merchant\",\n    \"password\": \"secure_pass_123\",\n    \"webhook_url\": \"http://localhost:5000/api/v1/webhooks/test-callback\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{base_url}}/api/v1/auth/signup",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"v1",
+								"auth",
+								"signup"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "2. Login Merchant",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"var jsonData = pm.response.json();",
+									"if(jsonData.token) {",
+									"    pm.collectionVariables.set(\"jwt_token\", jsonData.token);",
+									"}",
+									"if(jsonData.merchant_key) {",
+									"    pm.collectionVariables.set(\"merchant_key\", jsonData.merchant_key);",
+									"}"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"username\": \"juspay_merchant\",\n    \"password\": \"secure_pass_123\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{base_url}}/api/v1/auth/login",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"v1",
+								"auth",
+								"login"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "3. Get Profile",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{jwt_token}}",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/v1/auth/profile",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"v1",
+								"auth",
+								"profile"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "4. Update Webhook URL",
+					"request": {
+						"method": "PUT",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{jwt_token}}",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"webhook_url\": \"http://localhost:5000/api/v1/webhooks/test-callback\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{base_url}}/api/v1/auth/profile/webhook",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"v1",
+								"auth",
+								"profile",
+								"webhook"
+							]
+						}
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "Payments API",
+			"item": [
+				{
+					"name": "1. Initiate Payment (Success)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"var jsonData = pm.response.json();",
+									"if(jsonData.transaction_id) {",
+									"    pm.collectionVariables.set(\"last_transaction_id\", jsonData.transaction_id);",
+									"    pm.collectionVariables.set(\"last_amount\", jsonData.amount);",
+									"}"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "X-Merchant-Key",
+								"value": "{{merchant_key}}",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"amount\": 1500.00,\n    \"currency\": \"INR\",\n    \"payment_method\": \"CARD\",\n    \"customer_email\": \"customer@test.com\",\n    \"customer_phone\": \"9876543210\",\n    \"description\": \"Order #9928\",\n    \"card_details\": {\n        \"card_number\": \"4111111111111122\",\n        \"expiry\": \"12/29\",\n        \"cvv\": \"123\"\n    },\n    \"metadata\": {\n        \"shopping_cart_id\": \"cart_9029\"\n    }\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{base_url}}/api/v1/payments/",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"v1",
+								"payments",
+								""
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "2. Initiate Payment (Fail - Insufficient Balance)",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "X-Merchant-Key",
+								"value": "{{merchant_key}}",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"amount\": 100.99,\n    \"currency\": \"INR\",\n    \"payment_method\": \"CARD\",\n    \"customer_email\": \"lowbalance@test.com\",\n    \"card_details\": {\n        \"card_number\": \"4111111111111122\"\n    }\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{base_url}}/api/v1/payments/",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"v1",
+								"payments",
+								""
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "3. Initiate Payment (Fail - Expired Card Suffix)",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "X-Merchant-Key",
+								"value": "{{merchant_key}}",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"amount\": 250.00,\n    \"currency\": \"INR\",\n    \"payment_method\": \"CARD\",\n    \"customer_email\": \"expired@test.com\",\n    \"card_details\": {\n        \"card_number\": \"4111111111112222\"\n    }\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{base_url}}/api/v1/payments/",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"v1",
+								"payments",
+								""
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "4. Verify / Get Payment Details",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "X-Merchant-Key",
+								"value": "{{merchant_key}}",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/v1/payments/{{last_transaction_id}}",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"v1",
+								"payments",
+								"{{last_transaction_id}}"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "5. Refund Payment (Partial)",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "X-Merchant-Key",
+								"value": "{{merchant_key}}",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"amount\": 300.00,\n    \"reason\": \"Item returned\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{base_url}}/api/v1/payments/{{last_transaction_id}}/refund",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"v1",
+								"payments",
+								"{{last_transaction_id}}",
+								"refund"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "6. Fetch Transaction History",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "X-Merchant-Key",
+								"value": "{{merchant_key}}",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/v1/payments/history?limit=10",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"v1",
+								"payments",
+								"history"
+							],
+							"query": [
+								{
+									"key": "limit",
+									"value": "10"
+								},
+								{
+									"key": "status",
+									"value": "SUCCESS",
+									"disabled": true
+								},
+								{
+									"key": "start_date",
+									"value": "2020-01-01",
+									"disabled": true
+								},
+								{
+									"key": "end_date",
+									"value": "2099-12-31",
+									"disabled": true
+								}
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "7. Initiate Payment (Fail - Amount > 5000)",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "X-Merchant-Key",
+								"value": "{{merchant_key}}",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"amount\": 5500.00,\n    \"currency\": \"INR\",\n    \"payment_method\": \"UPI\",\n    \"customer_email\": \"limit@example.com\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{base_url}}/api/v1/payments/",
+							"host": ["{{base_url}}"],
+							"path": ["api", "v1", "payments", ""]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "8. Initiate Payment (Fail - Card 0000)",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "X-Merchant-Key",
+								"value": "{{merchant_key}}",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"amount\": 100.00,\n    \"payment_method\": \"CARD\",\n    \"customer_email\": \"declined@example.com\",\n    \"card_details\": { \"card_number\": \"4111111111110000\" }\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{base_url}}/api/v1/payments/",
+							"host": ["{{base_url}}"],
+							"path": ["api", "v1", "payments", ""]
+						}
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "Merchant Analytics",
+			"item": [
+				{
+					"name": "Get Dashboard Data",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{jwt_token}}",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/v1/analytics/dashboard",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"v1",
+								"analytics",
+								"dashboard"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Get Analytics Summary",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{jwt_token}}",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/v1/analytics/summary",
+							"host": ["{{base_url}}"],
+							"path": ["api", "v1", "analytics", "summary"]
+						}
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "API Docs",
+			"item": [
+				{
+					"name": "Get API Documentation",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/api/v1/docs",
+							"host": ["{{base_url}}"],
+							"path": ["api", "v1", "docs"]
+						}
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "Webhooks Logs",
+			"item": [
+				{
+					"name": "Get Webhook Logs",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{jwt_token}}",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/v1/webhooks/logs?limit=20",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"v1",
+								"webhooks",
+								"logs"
+							],
+							"query": [
+								{
+									"key": "limit",
+									"value": "20"
+								}
+							]
+						}
+					},
+					"response": []
+				}
+			]
+		}
+	],
+	"event": [
+		{
+			"listen": "prerequest",
+			"script": {
+				"type": "text/javascript",
+				"exec": [
+					""
+				]
+			}
+		},
+		{
+			"listen": "test",
+			"script": {
+				"type": "text/javascript",
+				"exec": [
+					""
+				]
+			}
+		}
+	],
+	"variable": [
+		{
+			"key": "base_url",
+			"value": "http://localhost:5000",
+			"type": "string"
+		},
+		{
+			"key": "jwt_token",
+			"value": "",
+			"type": "string"
+		},
+		{
+			"key": "merchant_key",
+			"value": "",
+			"type": "string"
+		},
+		{
+			"key": "last_transaction_id",
+			"value": "",
+			"type": "string"
+		},
+		{
+			"key": "last_amount",
+			"value": "",
+			"type": "string"
+		}
+	]
+}
